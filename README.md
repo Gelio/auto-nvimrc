@@ -1,8 +1,37 @@
 # auto-nvimrc
 
-Executes `.nvimrc` and `.nvimrc.lua` files from the current and parent directories.
+Executes `.nvimrc` and `.nvimrc.lua` files from the current and parent
+directories.
 
 Prompts the user to trust the files before executing them.
+
+## Do you need this plugin?
+
+Since version 0.12, Neovim does most of this on its own. With
+
+```lua
+vim.o.exrc = true
+```
+
+it executes `.nvim.lua`, `.nvimrc` and `.exrc` files from the current and all
+parent directories, using the same trust prompt and database. See
+`:help 'exrc'`. For new setups on Neovim 0.12+, prefer `'exrc'`.
+
+This plugin is still useful if you:
+
+- use Neovim 0.9 - 0.11, where `'exrc'` only looks in the current directory,
+- want to choose when the files are executed, e.g. after setting up LSP,
+- want to execute the files again without restarting Neovim,
+- want to keep using the `.nvimrc.lua` name.
+
+To switch to `'exrc'`, rename `.nvimrc.lua` files to `.nvim.lua` and trust them
+again. `.nvimrc` files work as they are and stay trusted.
+
+Do not use both for `.nvimrc` files, because they would be executed twice.
+
+## Requirements
+
+Neovim 0.9 or newer
 
 ## Setup
 
@@ -21,3 +50,41 @@ Prompts the user to trust the files before executing them.
     end,
 }
 ```
+
+The plugin does not do anything until one of its functions is called.
+
+## API
+
+- `require("auto-nvimrc").execute_nvimrcs()`
+
+  Finds the files and executes the trusted ones. Prompts for each file that is
+  not trusted yet, or that changed since it was trusted.
+
+  The search starts in the directory of the current file, or in the current
+  directory if no file is open. All `.nvimrc` files are executed first, followed
+  by all `.nvimrc.lua` files. Within each group, the closest file goes first, so
+  files from parent directories can override its settings.
+
+- `require("auto-nvimrc").reset()`
+
+  Forgets whether the files found from the current location are trusted or
+  denied, and prompts for each of them again.
+
+## Trusting files
+
+Trusted files can run any code, so review them first. The prompt comes from
+Neovim's `vim.secure.read()`:
+
+- **ignore** skips the file this time.
+- **view** opens the file without executing it. Run `:trust` in it to trust it,
+  then call `execute_nvimrcs()` again or restart Neovim.
+- **deny** skips the file from now on, until `reset()` or `:trust ++remove`.
+- **allow** trusts and executes the file. Neovim 0.12 removed this option, so
+  use **view** and `:trust` there.
+
+Trust applies to the exact content of a file. After any change, you are asked
+again. See `:help :trust` for managing trusted files.
+
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md).
