@@ -42,5 +42,5 @@ vim.cmd("filetype plugin indent off")
 vim.opt.swapfile = false
 vim.opt.shadafile = "NONE"
 vim.opt.runtimepath = { root, vim.env.VIMRUNTIME }
-vim.opt.packpath = { root .. "/.tests/site" }
+vim.opt.packpath = { root .. "/.tests/site", vim.env.VIMRUNTIME }
 install_plenary()
