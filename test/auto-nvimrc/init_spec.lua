@@ -80,6 +80,24 @@ describe("auto-nvimrc", function()
 			assert.are.same({ "current file" }, helpers.executed)
 		end)
 
+		it("searches from the current directory when the buffer is not a file", function()
+			helpers.trusted_nvimrc(project .. "/.nvimrc.lua", "cwd")
+			vim.api.nvim_buf_set_name(0, "custom://some/buffer")
+
+			auto_nvimrc.execute_nvimrcs()
+
+			assert.are.same({ "cwd" }, helpers.executed)
+		end)
+
+		it("executes a file once regardless of 'suffixesadd'", function()
+			helpers.trusted_nvimrc(project .. "/.nvimrc.lua", "lua")
+			vim.bo.suffixesadd = ".lua"
+
+			auto_nvimrc.execute_nvimrcs()
+
+			assert.are.same({ "lua" }, helpers.executed)
+		end)
+
 		it("supports spaces in the path", function()
 			local dir = context.root .. "/with some spaces"
 			helpers.trusted_nvimrc(dir .. "/.nvimrc", "vim")
