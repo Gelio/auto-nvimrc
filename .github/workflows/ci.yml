@@ -1,0 +1,53 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        # v0.9.5 is the oldest supported minor version: `vim.secure` was added in 0.9.
+        neovim: [v0.9.5, v0.10.4, v0.11.5, stable, nightly]
+    name: tests (${{ matrix.neovim }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Neovim
+        uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: ${{ matrix.neovim }}
+
+      - name: Run tests
+        run: |
+          nvim --version
+          make test
+
+  lint:
+    runs-on: ubuntu-latest
+    env:
+      STYLUA_VERSION: 2.7.0
+      SELENE_VERSION: 0.33.0
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install StyLua and selene
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP"
+          curl -sSfL -o stylua.zip "https://github.com/JohnnyMorganz/StyLua/releases/download/v$STYLUA_VERSION/stylua-linux-x86_64.zip"
+          curl -sSfL -o selene.zip "https://github.com/Kampfkarren/selene/releases/download/$SELENE_VERSION/selene-$SELENE_VERSION-linux.zip"
+          unzip -q stylua.zip -d bin
+          unzip -q selene.zip -d bin
+          chmod +x bin/stylua bin/selene
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Lint
+        run: make lint
