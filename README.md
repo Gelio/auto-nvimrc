@@ -1,33 +1,52 @@
 # auto-nvimrc
 
+> [!IMPORTANT]
+>
+> This plugin is archived and no longer maintained. Since version 0.12, Neovim
+> does this on its own with `'exrc'`. Existing installs keep working.
+
 Executes `.nvimrc` and `.nvimrc.lua` files from the current and parent
 directories.
 
 Prompts the user to trust the files before executing them.
 
-## Do you need this plugin?
+## Moving to `'exrc'`
 
-Since version 0.12, Neovim does most of this on its own. With
+You need Neovim 0.12 or newer. In older versions, `'exrc'` only looks in the
+current directory.
 
-```lua
-vim.o.exrc = true
-```
+1. Remove this plugin, so that `.nvimrc` files are not executed twice.
 
-it executes `.nvim.lua`, `.nvimrc` and `.exrc` files from the current and all
-parent directories, using the same trust prompt and database. See
-`:help 'exrc'`. For new setups on Neovim 0.12+, prefer `'exrc'`.
+2. Add this to your `init.lua`:
 
-This plugin is still useful if you:
+   ```lua
+   vim.o.exrc = true
+   ```
 
-- use Neovim 0.9 - 0.11, where `'exrc'` only looks in the current directory,
-- want to choose when the files are executed, e.g. after setting up LSP,
-- want to execute the files again without restarting Neovim,
-- want to keep using the `.nvimrc.lua` name.
+3. Rename `.nvimrc.lua` files to `.nvim.lua`. `.nvimrc` files work as they are
+   and stay trusted.
 
-To switch to `'exrc'`, rename `.nvimrc.lua` files to `.nvim.lua` and trust them
-again. `.nvimrc` files work as they are and stay trusted.
+4. If a renamed file uses `<sfile>` to find its own directory, replace it.
+   `'exrc'` does not set it in Lua files:
 
-Do not use both for `.nvimrc` files, because they would be executed twice.
+   ```diff
+   -local dir = vim.fn.expand("<sfile>:p:h")
+   +local dir = vim.fs.dirname(debug.getinfo(1, "S").source:sub(2))
+   ```
+
+5. Start Neovim in each project with a renamed file, choose **view** at the
+   prompt, run `:trust`, and restart Neovim.
+
+What works differently:
+
+- The search starts in the directory Neovim was started in, not in the directory
+  of the current file. `nvim ~/project/file` started elsewhere does not load
+  `~/project/.nvim.lua`.
+- The files are executed once, after your `init.lua`. To execute them again,
+  restart Neovim.
+- Instead of `reset()`, run `:trust ++remove <file>`.
+
+See `:help 'exrc'` and `:help :trust`.
 
 ## Requirements
 
